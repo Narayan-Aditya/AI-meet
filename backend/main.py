@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import re
 import time
 import uuid
 
@@ -191,14 +192,23 @@ def export_meeting(req: ExportRequest, db: Session = Depends(get_db)):
         for t in meeting.transcripts
     ]
 
-    if req.format == "md":
-        path = exporter.export_to_markdown(meeting_dict, segments)
-    elif req.format == "json":
-        path = exporter.export_to_json(meeting_dict, segments)
-    else:
-        path = exporter.export_to_txt(meeting_dict, segments)
+    # Exports carry the same derived insights the app shows on screen, so a
+    # shared file is not missing what the reader saw in the UI.
+    insight_segments = _transcripts_as_dicts(db, req.meeting_id)
+    summary = llm_summarizer.generate_summary(meeting.title, insight_segments)
+    tasks = ai_task_extractor.extract_tasks_and_decisions(insight_segments)
 
-    return FileResponse(path, filename=os.path.basename(path))
+    if req.format == "md":
+        path = exporter.export_to_markdown(meeting_dict, segments, summary, tasks)
+    elif req.format == "json":
+        path = exporter.export_to_json(meeting_dict, segments, summary, tasks)
+    else:
+        path = exporter.export_to_txt(meeting_dict, segments, summary, tasks)
+
+    # Name the download after the meeting rather than its internal id.
+    safe_title = re.sub(r"[^\w\-]+", "_", meeting.title).strip("_") or meeting.id
+    extension = os.path.splitext(path)[1]
+    return FileResponse(path, filename=f"{safe_title}{extension}")
 
 # --- Live Audio Streaming ---
 

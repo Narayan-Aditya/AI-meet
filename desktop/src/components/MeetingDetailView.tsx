@@ -59,32 +59,26 @@ export const MeetingDetailView: React.FC<MeetingDetailViewProps> = ({ meeting, o
       s.speakerName.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleExport = (format: ExportFormat) => {
-    let content = '';
-    let filename = `${meeting.title.replace(/\s+/g, '_')}.${format}`;
+  const handleExport = async (format: ExportFormat) => {
+    const filename = `${meeting.title.replace(/\s+/g, '_')}.${format}`;
+    try {
+      // Rendered by the backend exporter from the stored transcript, so the file
+      // contains the whole meeting and the same insights shown on screen -
+      // not just whatever this view happens to have loaded and filtered.
+      const blob = await api.exportMeeting(meeting.id, format);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(url);
 
-    if (format === 'md') {
-      content = `# ${meeting.title}\nDate: ${meeting.createdAt}\n\n## Executive Summary\n${summary.executiveSummary}\n\n## Key Takeaways\n` +
-        summary.keyHighlights.map((h) => `- ${h}`).join('\n') +
-        `\n\n## Transcripts\n` +
-        filteredSegments.map((s) => `### **${s.speakerName}** [${s.startTime}s]\n${s.text}`).join('\n\n');
-    } else if (format === 'json') {
-      content = JSON.stringify({ meeting, summary, transcripts: filteredSegments }, null, 2);
-    } else {
-      content = `MEETING: ${meeting.title}\nSUMMARY: ${summary.executiveSummary}\n\n` +
-        filteredSegments.map((s) => `[${s.speakerName}]: ${s.text}`).join('\n');
+      setExportSuccess(`Exported successfully as ${filename}`);
+      setTimeout(() => setExportSuccess(null), 3000);
+    } catch {
+      setExportSuccess('Export failed. Is the backend running?');
+      setTimeout(() => setExportSuccess(null), 4000);
     }
-
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
-
-    setExportSuccess(`Exported successfully as ${filename}`);
-    setTimeout(() => setExportSuccess(null), 3000);
   };
 
   const handleUpdateSegment = (id: string, newText: string, newSpeaker: string) => {

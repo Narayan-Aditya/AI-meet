@@ -1,5 +1,6 @@
 import {
   AskAnswer,
+  ExportFormat,
   Meeting,
   MeetingSummary,
   MeetingTasks,
@@ -99,6 +100,22 @@ export const api = {
       body: JSON.stringify({ duration_seconds: durationSeconds }),
     });
     return toMeeting(row);
+  },
+
+  /**
+   * Renders the meeting through the backend exporter, so md/json/txt all come
+   * from one implementation instead of being rebuilt in the browser.
+   */
+  async exportMeeting(meetingId: string, format: ExportFormat): Promise<Blob> {
+    const response = await fetch(`${API_BASE}/api/export`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ meeting_id: meetingId, format }),
+    });
+    if (!response.ok) {
+      throw new Error(`Export failed: ${response.status}`);
+    }
+    return response.blob();
   },
 
   /** Retrieval over stored transcripts. Sources are real rows, not examples. */
