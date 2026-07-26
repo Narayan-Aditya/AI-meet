@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
-import { AuthModal } from './components/AuthModal';
 import { TeamModal } from './components/TeamModal';
 import { useAppStore } from './store/useAppStore';
+import { initSupabaseAuth } from './lib/supabase';
 import { AudioDeviceSelector } from './components/AudioDeviceSelector';
 import { LiveRecorder } from './components/LiveRecorder';
 import { MeetingDetailView } from './components/MeetingDetailView';
@@ -12,9 +12,13 @@ import { TeamWorkspaceView } from './components/TeamWorkspaceView';
 import { SemanticAskAIView } from './components/SemanticAskAIView';
 
 export function App() {
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
   const { activeTab } = useAppStore();
+
+  useEffect(() => {
+    // Initialize Supabase auth listener to sync Google account
+    initSupabaseAuth();
+  }, []);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
@@ -23,7 +27,7 @@ export function App() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col h-full overflow-hidden">
-        <Header onOpenAuthModal={() => setIsAuthModalOpen(true)} />
+        <Header />
 
         <main className="flex-1 overflow-y-auto p-6 bg-slate-50 dark:bg-slate-950/40">
           {activeTab === 'meetings' && <MeetingsListView />}
@@ -35,8 +39,7 @@ export function App() {
         </main>
       </div>
 
-      {/* Modals */}
-      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
+      {/* Workspace Creation Modal */}
       <TeamModal isOpen={isTeamModalOpen} onClose={() => setIsTeamModalOpen(false)} />
     </div>
   );
