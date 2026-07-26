@@ -17,7 +17,7 @@ export function App() {
   const { activeTab } = useAppStore();
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+    <div className="flex h-screen w-screen overflow-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {/* Sidebar */}
       <Sidebar onOpenTeamModal={() => setIsTeamModalOpen(true)} />
 
@@ -25,7 +25,7 @@ export function App() {
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         <Header onOpenAuthModal={() => setIsAuthModalOpen(true)} />
 
-        <main className="flex-1 overflow-y-auto p-6 bg-slate-950/40">
+        <main className="flex-1 overflow-y-auto p-6 bg-slate-50 dark:bg-slate-950/40">
           {activeTab === 'meetings' && <MeetingsListView />}
           {activeTab === 'live' && <LiveRecorder />}
           {activeTab === 'chat' && <TeamWorkspaceView />}
