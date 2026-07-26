@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from database.models import UserModel, TeamModel, MeetingModel, TranscriptModel
 from shared.schemas import UserCreate, TeamCreate, MeetingCreate, TranscriptSegmentSchema
+from datetime import datetime
 import uuid
 
 def create_user(db: Session, user: UserCreate):
@@ -36,7 +37,9 @@ def create_meeting(db: Session, meeting: MeetingCreate):
         title=meeting.title,
         team_id=meeting.team_id,
         duration_seconds=0.0,
-        status="completed"
+        # Meetings are created when recording starts, so they open as "live" and
+        # are moved to "completed" by finalize_meeting when the user stops.
+        status="live"
     )
     db.add(db_meeting)
     db.commit()
@@ -64,6 +67,79 @@ def add_transcript_segment(db: Session, seg: TranscriptSegmentSchema):
     db.commit()
     db.refresh(db_seg)
     return db_seg
+
+def get_transcripts_by_meeting(db: Session, meeting_id: str):
+    """Transcript segments for a meeting, in playback order."""
+    return (
+        db.query(TranscriptModel)
+        .filter(TranscriptModel.meeting_id == meeting_id)
+        .order_by(TranscriptModel.start_time)
+        .all()
+    )
+
+
+def finalize_meeting(db: Session, meeting_id: str, duration_seconds: float):
+    """Close out a recording: record its real duration and mark it completed."""
+    meeting = get_meeting(db, meeting_id)
+    if not meeting:
+        return None
+    meeting.duration_seconds = duration_seconds
+    meeting.status = "completed"
+    db.commit()
+    db.refresh(meeting)
+    return meeting
+
+
+def get_all_transcripts_with_meeting(db: Session, team_id: str = None):
+    """
+    Every stored segment joined to the meeting it came from, so search results
+    can cite which meeting a line was said in.
+    """
+    query = db.query(TranscriptModel, MeetingModel).join(
+        MeetingModel, TranscriptModel.meeting_id == MeetingModel.id
+    )
+    if team_id:
+        query = query.filter(MeetingModel.team_id == team_id)
+
+    return [
+        {
+            "meeting_id": meeting.id,
+            "meeting_title": meeting.title,
+            "speaker_name": transcript.speaker_name,
+            "start_time": transcript.start_time,
+            "text": transcript.text,
+        }
+        for transcript, meeting in query.all()
+    ]
+
+
+def get_unsynced_meetings(db: Session):
+    """
+    Completed meetings that have not reached Supabase yet.
+
+    Anything still recording is skipped - it is not finished, and a partial
+    upload would have to be reconciled later.
+    """
+    return (
+        db.query(MeetingModel)
+        .filter(MeetingModel.synced_at.is_(None), MeetingModel.status == "completed")
+        .all()
+    )
+
+
+def mark_meeting_synced(db: Session, meeting_id: str, synced_at: str = None):
+    meeting = get_meeting(db, meeting_id)
+    if not meeting:
+        return None
+    meeting.synced_at = synced_at or datetime.utcnow().isoformat()
+    db.commit()
+    db.refresh(meeting)
+    return meeting
+
+
+def count_transcripts(db: Session, meeting_id: str) -> int:
+    return db.query(TranscriptModel).filter(TranscriptModel.meeting_id == meeting_id).count()
+
 
 def search_transcripts(db: Session, query: str):
     """

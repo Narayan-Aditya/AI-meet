@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
+import { api } from '../lib/api';
 import { Users, X } from 'lucide-react';
 
 interface TeamModalProps {
@@ -10,25 +11,32 @@ interface TeamModalProps {
 export const TeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const addTeam = useAppStore((state) => state.addTeam);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name) return;
+    if (!name || saving) return;
 
-    addTeam({
-      id: `team_${Date.now()}`,
-      name,
-      description: description || 'Team workspace',
-      memberCount: 1,
-      createdAt: new Date().toISOString().split('T')[0],
-    });
-
-    setName('');
-    setDescription('');
-    onClose();
+    setSaving(true);
+    setError(null);
+    try {
+      // Persist first, then store what the backend actually assigned. Meetings
+      // reference this id as a foreign key, so a client-invented one would leave
+      // every recording attached to a workspace that does not exist.
+      const team = await api.createTeam(name, description || 'Team workspace');
+      addTeam(team);
+      setName('');
+      setDescription('');
+      onClose();
+    } catch (err) {
+      setError('Could not create the workspace. Is the backend running?');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -71,6 +79,10 @@ export const TeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose }) => {
             />
           </div>
 
+          {error && (
+            <p className="text-xs font-semibold text-amber-400">{error}</p>
+          )}
+
           <div className="flex justify-end space-x-3 pt-2">
             <button
               type="button"
@@ -81,9 +93,10 @@ export const TeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose }) => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-indigo-600/30"
+              disabled={saving}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-indigo-600/30"
             >
-              Create Team
+              {saving ? 'Creating...' : 'Create Team'}
             </button>
           </div>
         </form>

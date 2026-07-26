@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
+import { api } from '../lib/api';
 import { Meeting } from '../../../shared/types';
 import { MeetingDetailView } from './MeetingDetailView';
 import { Video, Search, Calendar, Clock, ChevronRight, Sparkles, Filter, FileText } from 'lucide-react';
@@ -9,9 +10,22 @@ interface MeetingsListViewProps {
 }
 
 export const MeetingsListView: React.FC<MeetingsListViewProps> = ({ searchMode = false }) => {
-  const { meetings, selectedTeam } = useAppStore();
+  const { meetings, selectedTeam, setMeetings } = useAppStore();
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
+
+  // Saved meetings live in SQLite, so re-read them whenever the workspace
+  // changes rather than relying on whatever this browser session recorded.
+  useEffect(() => {
+    if (!selectedTeam) {
+      setMeetings([]);
+      return;
+    }
+    api
+      .listMeetings(selectedTeam.id)
+      .then(setMeetings)
+      .catch(() => console.warn('Could not load meetings from the backend'));
+  }, [selectedTeam?.id]);
 
   const filteredMeetings = meetings.filter(
     (m) =>

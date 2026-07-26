@@ -1,5 +1,13 @@
-import React, { useState } from 'react';
-import { Meeting, TranscriptSegment, ExportFormat } from '../../../shared/types';
+import React, { useEffect, useState } from 'react';
+import {
+  Meeting,
+  MeetingSummary,
+  MeetingTasks,
+  TranscriptSegment,
+  ExportFormat,
+} from '../../../shared/types';
+import { api } from '../lib/api';
+import { formatTimestamp } from '../lib/time';
 import { TranscriptTimeline } from './TranscriptTimeline';
 import { ArrowLeft, Download, Search, Users, Play, Clock, Sparkles, FileText, CheckCircle2, Bot, ListChecks, CheckSquare } from 'lucide-react';
 
@@ -13,13 +21,37 @@ export const MeetingDetailView: React.FC<MeetingDetailViewProps> = ({ meeting, o
   const [searchQuery, setSearchQuery] = useState('');
   const [exportSuccess, setExportSuccess] = useState<string | null>(null);
 
-  const [summary, setSummary] = useState({
-    executiveSummary: `Meeting record for '${meeting.title}'.`,
-    keyHighlights: [] as string[],
-    sentiment: 'Neutral',
-  });
+  const [summary, setSummary] = useState<MeetingSummary | null>(null);
+  const [tasks, setTasks] = useState<MeetingTasks | null>(null);
+  const [insightsError, setInsightsError] = useState<string | null>(null);
+
+  // Summary and action items are derived from the stored transcript on demand,
+  // so they are only fetched when their tab is actually opened.
+  useEffect(() => {
+    if (activeTab === 'summary' && !summary) {
+      api
+        .getSummary(meeting.id)
+        .then(setSummary)
+        .catch(() => setInsightsError('Could not generate the summary.'));
+    }
+    if (activeTab === 'tasks' && !tasks) {
+      api
+        .getTasks(meeting.id)
+        .then(setTasks)
+        .catch(() => setInsightsError('Could not extract action items.'));
+    }
+  }, [activeTab, meeting.id]);
 
   const [segments, setSegments] = useState<TranscriptSegment[]>([]);
+
+  // Pull the stored transcript for this meeting. These rows were written by the
+  // backend as the audio was recognised, so they survive an app restart.
+  useEffect(() => {
+    api
+      .listTranscripts(meeting.id)
+      .then(setSegments)
+      .catch(() => console.warn('Could not load the transcript from the backend'));
+  }, [meeting.id]);
 
   const filteredSegments = segments.filter(
     (s) =>
@@ -27,32 +59,26 @@ export const MeetingDetailView: React.FC<MeetingDetailViewProps> = ({ meeting, o
       s.speakerName.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleExport = (format: ExportFormat) => {
-    let content = '';
-    let filename = `${meeting.title.replace(/\s+/g, '_')}.${format}`;
+  const handleExport = async (format: ExportFormat) => {
+    const filename = `${meeting.title.replace(/\s+/g, '_')}.${format}`;
+    try {
+      // Rendered by the backend exporter from the stored transcript, so the file
+      // contains the whole meeting and the same insights shown on screen -
+      // not just whatever this view happens to have loaded and filtered.
+      const blob = await api.exportMeeting(meeting.id, format);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(url);
 
-    if (format === 'md') {
-      content = `# ${meeting.title}\nDate: ${meeting.createdAt}\n\n## Executive Summary\n${summary.executiveSummary}\n\n## Key Takeaways\n` +
-        summary.keyHighlights.map((h) => `- ${h}`).join('\n') +
-        `\n\n## Transcripts\n` +
-        filteredSegments.map((s) => `### **${s.speakerName}** [${s.startTime}s]\n${s.text}`).join('\n\n');
-    } else if (format === 'json') {
-      content = JSON.stringify({ meeting, summary, transcripts: filteredSegments }, null, 2);
-    } else {
-      content = `MEETING: ${meeting.title}\nSUMMARY: ${summary.executiveSummary}\n\n` +
-        filteredSegments.map((s) => `[${s.speakerName}]: ${s.text}`).join('\n');
+      setExportSuccess(`Exported successfully as ${filename}`);
+      setTimeout(() => setExportSuccess(null), 3000);
+    } catch {
+      setExportSuccess('Export failed. Is the backend running?');
+      setTimeout(() => setExportSuccess(null), 4000);
     }
-
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
-
-    setExportSuccess(`Exported successfully as ${filename}`);
-    setTimeout(() => setExportSuccess(null), 3000);
   };
 
   const handleUpdateSegment = (id: string, newText: string, newSpeaker: string) => {
@@ -179,33 +205,144 @@ export const MeetingDetailView: React.FC<MeetingDetailViewProps> = ({ meeting, o
           <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
             <div className="flex items-center space-x-3 text-slate-900 dark:text-indigo-400">
               <Sparkles className="w-5 h-5 text-slate-900 dark:text-indigo-400" />
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Qwen 2.5 3B AI Summary</h3>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                {/* Name the engine that actually ran, not the one we hoped would. */}
+                {summary?.source === 'llm' ? 'Qwen 2.5 3B AI Summary' : 'Offline Summary'}
+              </h3>
             </div>
-            <span className="text-xs text-slate-900 dark:text-emerald-400 bg-slate-100 dark:bg-emerald-500/10 px-2.5 py-1 rounded-full border border-slate-300 dark:border-emerald-500/20 font-bold">
-              Sentiment: {summary.sentiment}
-            </span>
+            {summary && (
+              <span className="text-xs text-slate-900 dark:text-emerald-400 bg-slate-100 dark:bg-emerald-500/10 px-2.5 py-1 rounded-full border border-slate-300 dark:border-emerald-500/20 font-bold">
+                Sentiment: {summary.sentiment}
+              </span>
+            )}
           </div>
 
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Executive Overview</h4>
-            <p className="text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-4 rounded-xl">
-              {summary.executiveSummary}
+          {insightsError && (
+            <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">{insightsError}</p>
+          )}
+
+          {!summary && !insightsError && (
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Generating summary...</p>
+          )}
+
+          {summary && summary.segmentCount === 0 && (
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              This meeting has no transcript yet, so there is nothing to summarize.
             </p>
+          )}
+
+          {summary && summary.segmentCount > 0 && (
+            <>
+              {summary.source === 'fallback' && (
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  Ollama is not running, so this is a basic offline summary rather than a model-written one.
+                </p>
+              )}
+
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Executive Overview</h4>
+                <p className="text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-4 rounded-xl">
+                  {summary.executiveSummary}
+                </p>
+              </div>
+
+              {summary.keyHighlights.length > 0 && (
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Key Takeaways</h4>
+                  <ul className="space-y-2">
+                    {summary.keyHighlights.map((highlight, idx) => (
+                      <li key={idx} className="flex items-start space-x-3 text-sm font-medium text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                        <span className="w-5 h-5 rounded-full bg-slate-900 text-white dark:bg-indigo-600/30 dark:text-indigo-300 flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5">
+                          {idx + 1}
+                        </span>
+                        <span>{highlight}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'tasks' && (
+        <div className="stitch-panel rounded-2xl p-6 space-y-6 shadow-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="flex items-center space-x-3 border-b border-slate-200 dark:border-slate-800 pb-4 text-slate-900 dark:text-indigo-400">
+            <ListChecks className="w-5 h-5" />
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Action Items & Decisions</h3>
           </div>
 
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Key Takeaways</h4>
-            <ul className="space-y-2">
-              {summary.keyHighlights.map((highlight, idx) => (
-                <li key={idx} className="flex items-start space-x-3 text-sm font-medium text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <span className="w-5 h-5 rounded-full bg-slate-900 text-white dark:bg-indigo-600/30 dark:text-indigo-300 flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5">
-                    {idx + 1}
-                  </span>
-                  <span>{highlight}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {insightsError && (
+            <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">{insightsError}</p>
+          )}
+
+          {!tasks && !insightsError && (
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Scanning the transcript...</p>
+          )}
+
+          {tasks && tasks.tasks.length === 0 && tasks.decisions.length === 0 && (
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              No action items or decisions were detected in this transcript.
+            </p>
+          )}
+
+          {tasks && tasks.tasks.length > 0 && (
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                Action Items ({tasks.tasks.length})
+              </h4>
+              <ul className="space-y-2">
+                {tasks.tasks.map((task) => (
+                  <li key={task.id} className="space-y-1.5 bg-slate-100 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-sm font-medium text-slate-800 dark:text-slate-200">{task.title}</span>
+                      <span
+                        className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                          task.priority === 'high'
+                            ? 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/10 border-rose-300 dark:border-rose-500/30'
+                            : 'text-slate-700 dark:text-slate-300 bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700'
+                        }`}
+                      >
+                        {task.priority}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <span>Raised by {task.raisedBy}</span>
+                      <span>·</span>
+                      <span className="font-mono">{formatTimestamp(task.startTime)}</span>
+                      {task.deadline && (
+                        <>
+                          <span>·</span>
+                          <span className="text-slate-700 dark:text-slate-300">Due: {task.deadline}</span>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {tasks && tasks.decisions.length > 0 && (
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                Decisions ({tasks.decisions.length})
+              </h4>
+              <ul className="space-y-2">
+                {tasks.decisions.map((decision) => (
+                  <li key={decision.id} className="space-y-1.5 bg-slate-100 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <span className="block text-sm font-medium text-slate-800 dark:text-slate-200">{decision.decision}</span>
+                    <div className="flex items-center gap-x-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <span>Proposed by {decision.proposedBy}</span>
+                      <span>·</span>
+                      <span className="font-mono">{formatTimestamp(decision.startTime)}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </div>

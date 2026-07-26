@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { TranscriptSegment } from '../../../shared/types';
+import { formatTimestamp } from '../lib/time';
 import { Edit2, Check, User, Clock, Shield } from 'lucide-react';
 
 interface TranscriptTimelineProps {
@@ -24,11 +25,7 @@ export const TranscriptTimeline: React.FC<TranscriptTimelineProps> = ({
   const [editText, setEditText] = useState('');
   const [editSpeaker, setEditSpeaker] = useState('');
 
-  const formatTime = (secs: number) => {
-    const m = Math.floor(secs / 60);
-    const s = Math.floor(secs % 60);
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  };
+  const formatTime = formatTimestamp;
 
   const startEdit = (seg: TranscriptSegment) => {
     setEditingId(seg.id);

@@ -10,6 +10,8 @@ services:
     environment:
       - DATABASE_URL=sqlite:///./database/app.db
       - OLLAMA_HOST=http://ollama:11434
+      # Origins allowed to call this API. Override when serving the UI elsewhere.
+      - SABHAI_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000,tauri://localhost,https://tauri.localhost
     volumes:
       - ./storage:/app/storage
       - ./database:/app/database

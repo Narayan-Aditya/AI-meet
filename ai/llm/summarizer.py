@@ -1,12 +1,21 @@
 import json
+import os
 import urllib.request
 import urllib.error
 from typing import Dict, Any, List
 
+# docker-compose reaches Ollama at http://ollama:11434, not localhost, so the
+# host has to come from the environment or the container can never reach it.
+DEFAULT_OLLAMA_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+
 class LocalLLMSummarizer:
-    def __init__(self, ollama_url: str = "http://localhost:11434", model: str = "qwen2.5:3b"):
+    def __init__(self, ollama_url: str = DEFAULT_OLLAMA_URL, model: str = "qwen2.5:3b"):
         self.ollama_url = ollama_url
         self.model = model
+        # Which engine produced the last summary: "llm" when Ollama answered,
+        # "fallback" when it was the offline NLP path. The UI reports this rather
+        # than claiming a model that may never have run.
+        self.last_source = "fallback"
 
     def generate_summary(self, title: str, transcripts: List[Dict[str, Any]]) -> Dict[str, Any]:
         """
@@ -42,9 +51,12 @@ Return a valid JSON object with the following fields:
             with urllib.request.urlopen(req, timeout=10) as response:
                 result = json.loads(response.read().decode("utf-8"))
                 response_text = result.get("response", "{}")
-                return json.loads(response_text)
+                parsed = json.loads(response_text)
+                self.last_source = "llm"
+                return parsed
         except Exception as e:
             print(f"Ollama local service unavailable ({e}), utilizing local NLP summarization engine")
+            self.last_source = "fallback"
             return self._fallback_summary(title, transcripts)
 
     def _fallback_summary(self, title: str, transcripts: List[Dict[str, Any]]) -> Dict[str, Any]:

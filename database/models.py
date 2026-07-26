@@ -31,6 +31,9 @@ class MeetingModel(Base):
     duration_seconds = Column(Float, default=0.0)
     status = Column(String, default="completed")
     audio_filepath = Column(String, nullable=True)
+    # Set once the meeting has been pushed to Supabase. NULL means it is still
+    # local-only, so it will be retried on the next sync pass.
+    synced_at = Column(String, nullable=True)
 
     transcripts = relationship("TranscriptModel", back_populates="meeting", cascade="all, delete-orphan")
 
