@@ -20,7 +20,7 @@ export const LiveRecorder: React.FC = () => {
     addMeeting,
   } = useAppStore();
 
-  const [meetingTitle, setMeetingTitle] = useState('Quarterly Product Strategy & Tech Sync');
+  const [meetingTitle, setMeetingTitle] = useState('New Meeting');
   const [seconds, setSeconds] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [wsConnected, setWsConnected] = useState(false);
@@ -67,33 +67,7 @@ export const LiveRecorder: React.FC = () => {
       timerRef.current = setInterval(() => {
         setSeconds((prev) => prev + 1);
       }, 1000);
-
-      simulateLiveTranscripts();
     }
-  };
-
-  const simulateLiveTranscripts = () => {
-    const samplePhrases = [
-      { speaker: 'Aditya Narayan', text: 'Good morning team. Today we are validating our updated white mode theme and dark obsidian core.' },
-      { speaker: 'Priya Sharma', text: 'Thanks Aditya. The pure white card shades and subtle borders look very modern.' },
-      { speaker: 'Rahul Verma', text: 'We also tested the Silero VAD and faster-whisper INT8 quantization engine performance.' },
-      { speaker: 'Aditya Narayan', text: 'Excellent. All transcript records remain encrypted locally inside SQLite.' },
-    ];
-
-    samplePhrases.forEach((item, index) => {
-      setTimeout(() => {
-        useAppStore.getState().addLiveTranscript({
-          id: `seg_${Date.now()}_${index}`,
-          meetingId: 'live_meeting',
-          speakerId: `spk_${index % 3}`,
-          speakerName: item.speaker,
-          startTime: index * 6,
-          endTime: index * 6 + 5,
-          text: item.text,
-          confidence: 0.98,
-        });
-      }, (index + 1) * 3500);
-    });
   };
 
   const handleStopRecording = () => {

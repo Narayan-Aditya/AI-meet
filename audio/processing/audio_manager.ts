@@ -24,7 +24,6 @@ export class LocalAudioEngine {
       console.warn('Microphone permission or enumeration error:', err);
       return [
         { deviceId: 'default', label: 'Default System Microphone', isDefault: true },
-        { deviceId: 'array-mic', label: 'Realtek High Definition Audio (Built-in)', isDefault: false },
       ];
     }
   }

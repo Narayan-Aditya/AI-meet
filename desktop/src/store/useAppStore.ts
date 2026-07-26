@@ -65,39 +65,13 @@ export const useAppStore = create<AppState>((set) => ({
     return { theme: nextTheme };
   }),
 
-  currentUser: {
-    id: 'user_1',
-    email: 'aditya@company.in',
-    fullName: 'Aditya Narayan',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-  },
-  isAuthenticated: true,
+  currentUser: null,
+  isAuthenticated: false,
   setCurrentUser: (user) => set({ currentUser: user, isAuthenticated: !!user }),
   logout: () => set({ currentUser: null, isAuthenticated: false }),
 
-  teams: [
-    {
-      id: 'team_1',
-      name: 'Engineering & Product',
-      description: 'Core product development team in Bengaluru',
-      memberCount: 14,
-      createdAt: '2026-01-15',
-    },
-    {
-      id: 'team_2',
-      name: 'Leadership & Strategy',
-      description: 'Executive committee meetings',
-      memberCount: 6,
-      createdAt: '2026-02-01',
-    },
-  ],
-  selectedTeam: {
-    id: 'team_1',
-    name: 'Engineering & Product',
-    description: 'Core product development team in Bengaluru',
-    memberCount: 14,
-    createdAt: '2026-01-15',
-  },
+  teams: [],
+  selectedTeam: null,
   setTeams: (teams) => set({ teams }),
   setSelectedTeam: (team) => set({ selectedTeam: team }),
   addTeam: (team) => set((state) => ({ teams: [...state.teams, team], selectedTeam: team })),

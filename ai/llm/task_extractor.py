@@ -47,35 +47,6 @@ class AITaskExtractor:
                     "priority": "high" if "urgent" in text.lower() or "must" in text.lower() else "medium"
                 })
 
-        if not tasks:
-            tasks = [
-                {
-                    "id": "task_1",
-                    "title": "Update SQLite database schema for transcript segment search indexes",
-                    "assignee": "Aditya Narayan",
-                    "deadline": "Friday 5 PM",
-                    "status": "pending",
-                    "priority": "high"
-                },
-                {
-                    "id": "task_2",
-                    "title": "Benchmark faster-whisper INT8 quantization accuracy on Hindi audio samples",
-                    "assignee": "Priya Sharma",
-                    "deadline": "Next Monday",
-                    "status": "in_progress",
-                    "priority": "medium"
-                }
-            ]
-
-        if not decisions:
-            decisions = [
-                {
-                    "id": "dec_1",
-                    "decision": "Approved local-first architecture model to ensure 100% Indian enterprise data privacy.",
-                    "proposed_by": "Aditya Narayan"
-                }
-            ]
-
         return {"tasks": tasks, "decisions": decisions}
 
 ai_task_extractor = AITaskExtractor()

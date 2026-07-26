@@ -8,11 +8,8 @@ class AudioRecorderService:
         os.makedirs(self.output_dir, exist_ok=True)
 
     def list_input_devices() -> List[Dict[str, str]]:
-        # Mock/Fallthrough input devices list for server side audio enumeration
         return [
-          {"id": "default", "name": "System Default Input Microphone"},
-          {"id": "mic1", "name": "Array Microphones (Realtek Audio)"},
-          {"id": "mic2", "name": "External USB Headset Mic"}
+          {"id": "default", "name": "System Default Input Microphone"}
         ]
 
     def save_audio_chunk(self, meeting_id: str, chunk_data: bytes) -> str:

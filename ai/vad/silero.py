@@ -52,6 +52,6 @@ class SileroVADProcessor:
         # Energy threshold rule
         is_active = rms_energy > 0.015 and zero_crossings < 0.4
         score = min(1.0, float(rms_energy / 0.05))
-        return is_active, score
+        return bool(is_active), score
 
 silero_vad = SileroVADProcessor()

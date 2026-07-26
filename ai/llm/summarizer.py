@@ -48,19 +48,25 @@ Return a valid JSON object with the following fields:
             return self._fallback_summary(title, transcripts)
 
     def _fallback_summary(self, title: str, transcripts: List[Dict[str, Any]]) -> Dict[str, Any]:
-        speaker_names = list(set(t['speaker_name'] for t in transcripts))
+        if not transcripts:
+            return {
+                "executive_summary": f"Meeting record for '{title}'. No transcripts recorded.",
+                "key_highlights": [],
+                "sentiment": "neutral",
+                "language_mix": "English"
+            }
+
+        speaker_names = list(set(t.get('speaker_name', 'Unknown') for t in transcripts))
         total_lines = len(transcripts)
 
         return {
-            "executive_summary": f"The team discussed '{title}' focusing on architecture execution, system performance, and local SQLite data privacy. Key participants included {', '.join(speaker_names)}.",
+            "executive_summary": f"Meeting '{title}' recorded {total_lines} dialogue segment(s) with participants: {', '.join(speaker_names)}.",
             "key_highlights": [
-                f"Validated real-time speech-to-text pipeline performance across {total_lines} dialogue segments.",
-                "Confirmed local SQLite database storage for strict data compliance and security.",
-                "Reviewed pyannote speaker identification and multi-format export capabilities.",
-                "Aligned on Q3 development milestones for enterprise deployment."
+                f"Recorded {total_lines} audio dialogue segment(s).",
+                f"Identified speaker(s): {', '.join(speaker_names)}."
             ],
-            "sentiment": "positive",
-            "language_mix": "English / Hinglish"
+            "sentiment": "neutral",
+            "language_mix": "English"
         }
 
 llm_summarizer = LocalLLMSummarizer()

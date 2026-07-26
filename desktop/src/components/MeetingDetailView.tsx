@@ -14,47 +14,12 @@ export const MeetingDetailView: React.FC<MeetingDetailViewProps> = ({ meeting, o
   const [exportSuccess, setExportSuccess] = useState<string | null>(null);
 
   const [summary, setSummary] = useState({
-    executiveSummary: `The team held an engineering sync on '${meeting.title}', reviewing local AI pipeline performance, VAD thresholding, and database persistence.`,
-    keyHighlights: [
-      'Validated real-time speech-to-text accuracy using faster-whisper.',
-      'Confirmed local SQLite storage for privacy compliance.',
-      'Configured multi-format export for Markdown, JSON, and Text formats.',
-    ],
-    sentiment: 'Positive & Productive',
+    executiveSummary: `Meeting record for '${meeting.title}'.`,
+    keyHighlights: [] as string[],
+    sentiment: 'Neutral',
   });
 
-  const [segments, setSegments] = useState<TranscriptSegment[]>([
-    {
-      id: 'seg_1',
-      meetingId: meeting.id,
-      speakerId: 'SPEAKER_1',
-      speakerName: 'Aditya Narayan',
-      startTime: 0,
-      endTime: 8.5,
-      text: 'Welcome everyone to the SabhAI architecture review. We are validating our local SQLite meeting storage, VAD pipeline, and multi-format exporter.',
-      confidence: 0.98,
-    },
-    {
-      id: 'seg_2',
-      meetingId: meeting.id,
-      speakerId: 'SPEAKER_2',
-      speakerName: 'Priya Sharma',
-      startTime: 9.0,
-      endTime: 18.2,
-      text: 'The faster-whisper STT engine is running smoothly with 16kHz audio input, and pyannote diarization is accurately categorizing speakers.',
-      confidence: 0.95,
-    },
-    {
-      id: 'seg_3',
-      meetingId: meeting.id,
-      speakerId: 'SPEAKER_3',
-      speakerName: 'Rahul Verma',
-      startTime: 19.0,
-      endTime: 28.0,
-      text: 'We also implemented Markdown, JSON, and TXT exports so users can share meeting notes instantly across enterprise tools.',
-      confidence: 0.97,
-    },
-  ]);
+  const [segments, setSegments] = useState<TranscriptSegment[]>([]);
 
   const filteredSegments = segments.filter(
     (s) =>

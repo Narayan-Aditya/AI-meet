@@ -1,0 +1,24 @@
+# Python compiled files and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Environments
+.env
+.venv
+env/
+venv/
+
+# Node / Desktop frontend
+desktop/node_modules/
+desktop/dist/
+desktop/.tauri/target/
+
+# System / Temporary files
+*.log
+storage/meetings/*.raw
+exports/*.md
+exports/*.json
+exports/*.txt

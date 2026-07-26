@@ -9,20 +9,7 @@ interface QAItem {
 
 export const SemanticAskAIView: React.FC = () => {
   const [query, setQuery] = useState('');
-  const [history, setHistory] = useState<QAItem[]>([
-    {
-      question: 'What decisions were made about data privacy and vector storage?',
-      answer: 'The team finalized the local SQLite architecture to ensure 100% Indian enterprise data privacy without sending meeting audio to external clouds.',
-      sources: [
-        {
-          title: 'Q3 Product Strategy & AI Roadmap Sync',
-          speaker: 'Aditya Narayan',
-          time: '04:15',
-          text: 'We decided to keep SQLite as the local vector storage format to ensure complete data privacy for enterprise meetings.',
-        },
-      ],
-    },
-  ]);
+  const [history, setHistory] = useState<QAItem[]>([]);
 
   const handleAsk = (e: React.FormEvent) => {
     e.preventDefault();

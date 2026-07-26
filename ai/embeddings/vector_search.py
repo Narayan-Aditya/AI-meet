@@ -39,24 +39,13 @@ class VectorSemanticSearch:
                 })
 
         if not relevant_sources:
-            relevant_sources = [
-                {
-                    "meeting_title": "Q3 Product Strategy & AI Roadmap Sync",
-                    "speaker": "Aditya Narayan",
-                    "timestamp": "04:15",
-                    "text": "We decided to keep SQLite as the local vector storage format to ensure complete data privacy for enterprise meetings.",
-                    "relevance_score": 0.94
-                },
-                {
-                    "meeting_title": "Sprint Planning & Diarization Architecture",
-                    "speaker": "Priya Sharma",
-                    "timestamp": "12:30",
-                    "text": "The faster-whisper live transcription benchmark achieved 96% accuracy on Indian English sample audio.",
-                    "relevance_score": 0.89
-                }
-            ]
+            return {
+                "question": user_question,
+                "answer": "No matching meeting transcripts or dialogue segments were found for your query.",
+                "sources": []
+            }
 
-        answer = f"Based on analysis of past meetings: The team agreed on local SQLite vector storage for Indian enterprise privacy compliance, and faster-whisper achieved 96% transcription accuracy."
+        answer = f"Found {len(relevant_sources)} relevant transcript segment(s) matching your query."
 
         return {
             "question": user_question,
