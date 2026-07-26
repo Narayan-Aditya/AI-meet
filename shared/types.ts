@@ -39,7 +39,43 @@ export interface Meeting {
   durationSeconds: number;
   status: 'live' | 'processing' | 'completed';
   audioFilepath?: string;
+  /** Set once the meeting has been uploaded to Supabase; undefined means local-only. */
+  syncedAt?: string;
   transcriptCount: number;
+}
+
+export interface MeetingSummary {
+  executiveSummary: string;
+  keyHighlights: string[];
+  sentiment: string;
+  languageMix: string;
+  /** "llm" when Ollama produced this, "fallback" when the offline path did. */
+  source: 'llm' | 'fallback';
+  segmentCount: number;
+}
+
+export interface ActionItem {
+  id: string;
+  title: string;
+  /** Who raised it. The transcript rarely states an owner, so this is not an assignee. */
+  raisedBy: string;
+  /** Only set when a deadline was actually spoken. */
+  deadline: string | null;
+  status: string;
+  priority: string;
+  startTime: number;
+}
+
+export interface Decision {
+  id: string;
+  decision: string;
+  proposedBy: string;
+  startTime: number;
+}
+
+export interface MeetingTasks {
+  tasks: ActionItem[];
+  decisions: Decision[];
 }
 
 export interface AudioDevice {

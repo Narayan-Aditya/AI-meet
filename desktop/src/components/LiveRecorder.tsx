@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { audioEngine } from '../../../audio/processing/audio_manager';
 import { wsAudioClient } from '../../../websocket/client';
-import { Mic, Square, Play, Pause, Sparkles, User, Activity, Volume2, Save } from 'lucide-react';
+import { api } from '../lib/api';
+import { pushMeeting } from '../lib/cloudSync';
+import { Mic, Square, Sparkles, Activity, Volume2 } from 'lucide-react';
 
 export const LiveRecorder: React.FC = () => {
   const {
@@ -18,14 +20,17 @@ export const LiveRecorder: React.FC = () => {
     clearLiveTranscripts,
     selectedTeam,
     addMeeting,
+    currentUser,
   } = useAppStore();
 
   const [meetingTitle, setMeetingTitle] = useState('New Meeting');
   const [seconds, setSeconds] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const [wsConnected, setWsConnected] = useState(false);
+  const [recordingError, setRecordingError] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'pending'>('idle');
 
   const timerRef = useRef<any>(null);
+  const activeMeetingIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     wsAudioClient.connect(
@@ -45,20 +50,43 @@ export const LiveRecorder: React.FC = () => {
   }, []);
 
   const handleStartRecording = async () => {
+    if (!selectedTeam) {
+      setRecordingError('Create or select a workspace before recording.');
+      return;
+    }
+
     clearLiveTranscripts();
     setSeconds(0);
-    setIsPaused(false);
+    setRecordingError(null);
+    setSyncStatus('idle');
+
+    // Open a real meeting row up front. Its id goes into the handshake so the
+    // backend can attach each transcript segment to it as they are recognised -
+    // without it the segments are broadcast to the UI but never persisted.
+    let meeting;
+    try {
+      meeting = await api.createMeeting(meetingTitle, selectedTeam.id);
+    } catch (err) {
+      setRecordingError('Could not reach the backend, so this session will not be saved.');
+      return;
+    }
+
+    activeMeetingIdRef.current = meeting.id;
+
+    wsAudioClient.sendControl({
+      type: 'START',
+      speakerName: currentUser?.fullName || 'Speaker',
+      meetingId: meeting.id,
+    });
 
     const success = await audioEngine.startCapture(
       selectedAudioDevice,
-      (level) => {
-        setAudioLevel(level);
-        setVadActive(level > 15);
-      },
-      (blob) => {
-        blob.arrayBuffer().then((buf) => {
-          wsAudioClient.sendAudioChunk(buf);
-        });
+      // Level drives the input meter only. The speech/silence indicator is fed by
+      // the backend's VAD_EVENT, which is the real Silero decision - setting it
+      // from raw loudness here would just overwrite it every animation frame.
+      (level) => setAudioLevel(level),
+      (pcmBuffer) => {
+        wsAudioClient.sendAudioChunk(pcmBuffer);
       }
     );
 
@@ -70,25 +98,36 @@ export const LiveRecorder: React.FC = () => {
     }
   };
 
-  const handleStopRecording = () => {
+  const handleStopRecording = async () => {
     audioEngine.stopCapture();
     if (timerRef.current) clearInterval(timerRef.current);
     setIsRecording(false);
     setAudioLevel(0);
     setVadActive(false);
 
-    if (selectedTeam) {
-      addMeeting({
-        id: `mtg_${Date.now()}`,
-        title: meetingTitle,
-        teamId: selectedTeam.id,
-        createdAt: new Date().toISOString().split('T')[0],
-        durationSeconds: seconds,
-        status: 'completed',
-        transcriptCount: liveTranscripts.length,
-      });
+    const meetingId = activeMeetingIdRef.current;
+    activeMeetingIdRef.current = null;
+    if (!meetingId) return;
+
+    // Record the real duration and close the meeting out. The transcript rows are
+    // already in the database - the backend wrote them as they were recognised.
+    let finalized;
+    try {
+      finalized = await api.finalizeMeeting(meetingId, seconds);
+      addMeeting(finalized);
+    } catch (err) {
+      setRecordingError('Recording saved, but the meeting could not be closed out.');
+      return;
     }
+
+    // The meeting is safe in SQLite at this point. Uploading to Supabase is a
+    // best-effort extra: if it fails the meeting stays pending and is retried
+    // on next launch, so nothing is lost by being offline here.
+    setSyncStatus('syncing');
+    const uploaded = await pushMeeting(finalized);
+    setSyncStatus(uploaded ? 'synced' : 'pending');
   };
+
 
   const formatTime = (totalSeconds: number) => {
     const mins = Math.floor(totalSeconds / 60);
@@ -115,6 +154,25 @@ export const LiveRecorder: React.FC = () => {
               <span className={`w-2 h-2 rounded-full ${wsConnected ? 'bg-slate-900 dark:bg-emerald-400' : 'bg-amber-500'}`} />
               {wsConnected ? 'WebSocket Live Engine Connected' : 'Local Fallback Engine Active'}
             </span>
+            {syncStatus !== 'idle' && (
+              <>
+                <span>•</span>
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      syncStatus === 'synced'
+                        ? 'bg-emerald-500'
+                        : syncStatus === 'pending'
+                        ? 'bg-amber-500'
+                        : 'bg-slate-400 animate-pulse'
+                    }`}
+                  />
+                  {syncStatus === 'syncing' && 'Uploading to cloud...'}
+                  {syncStatus === 'synced' && 'Saved to cloud'}
+                  {syncStatus === 'pending' && 'Saved locally, cloud upload pending'}
+                </span>
+              </>
+            )}
           </div>
         </div>
 
@@ -143,6 +201,12 @@ export const LiveRecorder: React.FC = () => {
           )}
         </div>
       </div>
+
+      {recordingError && (
+        <div className="rounded-xl border border-amber-400 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-900 dark:text-amber-300">
+          {recordingError}
+        </div>
+      )}
 
       {/* Recording Visualizers */}
       {isRecording && (
@@ -208,9 +272,9 @@ export const LiveRecorder: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-900 dark:bg-indigo-500/20 dark:text-indigo-300 flex items-center justify-center text-xs font-extrabold border border-slate-300 dark:border-indigo-500/30">
-                      {seg.speakerName.charAt(0)}
+                      {(seg.speakerName || 'Speaker').charAt(0)}
                     </div>
-                    <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{seg.speakerName}</span>
+                    <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{seg.speakerName || 'Speaker'}</span>
                   </div>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono font-semibold">
                     {formatTime(seg.startTime)} - {formatTime(seg.endTime)}
@@ -224,4 +288,5 @@ export const LiveRecorder: React.FC = () => {
       </div>
     </div>
   );
+
 };

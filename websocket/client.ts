@@ -57,6 +57,13 @@ export class AudioWebSocketClient {
     }
   }
 
+  /** Sends a JSON control message (e.g. the speaker handshake) as text. */
+  public sendControl(payload: Record<string, unknown>) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(payload));
+    }
+  }
+
   public disconnect() {
     if (this.ws) {
       this.ws.close();

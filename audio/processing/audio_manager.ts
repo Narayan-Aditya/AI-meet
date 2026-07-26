@@ -4,8 +4,7 @@ export class LocalAudioEngine {
   private mediaStream: MediaStream | null = null;
   private audioContext: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
-  private mediaRecorder: MediaRecorder | null = null;
-  private audioChunks: Blob[] = [];
+  private scriptProcessor: ScriptProcessorNode | null = null;
   private animFrameId: number | null = null;
 
   public async getAudioInputDevices(): Promise<AudioDevice[]> {
@@ -31,7 +30,7 @@ export class LocalAudioEngine {
   public async startCapture(
     deviceId: string,
     onAudioLevel: (level: number) => void,
-    onDataAvailable?: (blob: Blob) => void
+    onPCMChunkAvailable?: (pcmBuffer: ArrayBuffer) => void
   ): Promise<boolean> {
     try {
       this.stopCapture();
@@ -69,16 +68,23 @@ export class LocalAudioEngine {
       };
       updateLevel();
 
-      // Setup MediaRecorder for local saving
-      this.audioChunks = [];
-      this.mediaRecorder = new MediaRecorder(this.mediaStream, { mimeType: 'audio/webm' });
-      this.mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          this.audioChunks.push(event.data);
-          if (onDataAvailable) onDataAvailable(event.data);
+      // ScriptProcessorNode for real 16kHz Int16 PCM binary audio streaming
+      const scriptNode = this.audioContext.createScriptProcessor(4096, 1, 1);
+      scriptNode.onaudioprocess = (e) => {
+        const inputData = e.inputBuffer.getChannelData(0);
+        const pcmInt16 = new Int16Array(inputData.length);
+        for (let i = 0; i < inputData.length; i++) {
+          const s = Math.max(-1, Math.min(1, inputData[i]));
+          pcmInt16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        if (onPCMChunkAvailable) {
+          onPCMChunkAvailable(pcmInt16.buffer);
         }
       };
-      this.mediaRecorder.start(250); // Emit 250ms chunks
+
+      source.connect(scriptNode);
+      scriptNode.connect(this.audioContext.destination);
+      this.scriptProcessor = scriptNode;
 
       return true;
     } catch (err) {
@@ -93,8 +99,9 @@ export class LocalAudioEngine {
       this.animFrameId = null;
     }
 
-    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
-      this.mediaRecorder.stop();
+    if (this.scriptProcessor) {
+      this.scriptProcessor.disconnect();
+      this.scriptProcessor = null;
     }
 
     if (this.mediaStream) {
@@ -107,14 +114,9 @@ export class LocalAudioEngine {
       this.audioContext = null;
     }
 
-    if (this.audioChunks.length > 0) {
-      const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
-      this.audioChunks = [];
-      return audioBlob;
-    }
-
     return null;
   }
 }
+
 
 export const audioEngine = new LocalAudioEngine();
