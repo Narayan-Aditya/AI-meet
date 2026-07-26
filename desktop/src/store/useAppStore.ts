@@ -2,6 +2,10 @@ import { create } from 'zustand';
 import { User, Team, Meeting, TranscriptSegment, AudioDevice } from '../../../shared/types';
 
 interface AppState {
+  // Theme State
+  theme: 'dark' | 'light';
+  toggleTheme: () => void;
+
   // Auth state
   currentUser: User | null;
   isAuthenticated: boolean;
@@ -50,6 +54,17 @@ interface AppState {
 }
 
 export const useAppStore = create<AppState>((set) => ({
+  theme: 'dark',
+  toggleTheme: () => set((state) => {
+    const nextTheme = state.theme === 'dark' ? 'light' : 'dark';
+    if (nextTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+    return { theme: nextTheme };
+  }),
+
   currentUser: {
     id: 'user_1',
     email: 'aditya@company.in',
