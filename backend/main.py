@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 from database.database import Base, SessionLocal, engine, ensure_schema, get_db
 from database import crud
 from shared.schemas import (
-    UserCreate, TeamCreate, MeetingCreate, MeetingFinalize, SearchQuery, ExportRequest,
-    TranscriptSegmentSchema
+    AskRequest, UserCreate, TeamCreate, MeetingCreate, MeetingFinalize, SearchQuery,
+    ExportRequest, TranscriptSegmentSchema
 )
 from websocket.handler import ws_manager
 from ai.vad.silero import silero_vad
@@ -21,6 +21,7 @@ from ai.processing.deepfilternet import deepfilter_processor
 from ai.whisper.transcriber import whisper_transcriber
 from ai.llm.summarizer import llm_summarizer
 from ai.llm.task_extractor import ai_task_extractor
+from ai.embeddings.vector_search import vector_search_engine
 from exports.exporter import exporter
 
 # Initialize SQLite tables, then patch up databases created by older builds
@@ -121,6 +122,16 @@ def get_meeting_tasks(meeting_id: str, db: Session = Depends(get_db)):
     if not meeting:
         raise HTTPException(status_code=404, detail="Meeting not found")
     return ai_task_extractor.extract_tasks_and_decisions(_transcripts_as_dicts(db, meeting_id))
+
+@app.post("/api/ask")
+def ask_about_meetings(req: AskRequest, db: Session = Depends(get_db)):
+    """
+    Retrieval over stored transcripts. Answers are grounded in the excerpts that
+    were actually retrieved - if nothing matches, this says so rather than
+    producing prose with invented citations.
+    """
+    segments = crud.get_all_transcripts_with_meeting(db, req.team_id)
+    return vector_search_engine.ask_ai_about_meetings(req.query, segments)
 
 @app.get("/api/sync/pending")
 def get_pending_sync(db: Session = Depends(get_db)):

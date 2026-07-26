@@ -90,6 +90,29 @@ def finalize_meeting(db: Session, meeting_id: str, duration_seconds: float):
     return meeting
 
 
+def get_all_transcripts_with_meeting(db: Session, team_id: str = None):
+    """
+    Every stored segment joined to the meeting it came from, so search results
+    can cite which meeting a line was said in.
+    """
+    query = db.query(TranscriptModel, MeetingModel).join(
+        MeetingModel, TranscriptModel.meeting_id == MeetingModel.id
+    )
+    if team_id:
+        query = query.filter(MeetingModel.team_id == team_id)
+
+    return [
+        {
+            "meeting_id": meeting.id,
+            "meeting_title": meeting.title,
+            "speaker_name": transcript.speaker_name,
+            "start_time": transcript.start_time,
+            "text": transcript.text,
+        }
+        for transcript, meeting in query.all()
+    ]
+
+
 def get_unsynced_meetings(db: Session):
     """
     Completed meetings that have not reached Supabase yet.

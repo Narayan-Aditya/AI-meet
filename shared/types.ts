@@ -78,6 +78,26 @@ export interface MeetingTasks {
   decisions: Decision[];
 }
 
+export interface AskSource {
+  meetingId: string;
+  meetingTitle: string;
+  speaker: string;
+  startTime: number;
+  text: string;
+  relevanceScore: number;
+}
+
+export interface AskAnswer {
+  question: string;
+  /** null when no local LLM was reachable; the sources stand on their own. */
+  answer: string | null;
+  /** "llm" = generated from the sources, "excerpts" = sources only, "none" = no match. */
+  answerSource: 'llm' | 'excerpts' | 'none';
+  /** Which ranking actually ran, so the UI does not claim embeddings it never computed. */
+  retrieval: 'embeddings' | 'keyword';
+  sources: AskSource[];
+}
+
 export interface AudioDevice {
   deviceId: string;
   label: string;

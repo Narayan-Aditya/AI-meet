@@ -60,6 +60,10 @@ class MeetingResponse(MeetingBase):
     audio_filepath: Optional[str] = None
     transcript_count: int = 0
 
+class AskRequest(BaseModel):
+    query: str
+    team_id: Optional[str] = None
+
 class MeetingFinalize(BaseModel):
     duration_seconds: float
 

@@ -1,4 +1,5 @@
 import {
+  AskAnswer,
   Meeting,
   MeetingSummary,
   MeetingTasks,
@@ -98,6 +99,28 @@ export const api = {
       body: JSON.stringify({ duration_seconds: durationSeconds }),
     });
     return toMeeting(row);
+  },
+
+  /** Retrieval over stored transcripts. Sources are real rows, not examples. */
+  async ask(query: string, teamId?: string): Promise<AskAnswer> {
+    const row = await request<any>('/api/ask', {
+      method: 'POST',
+      body: JSON.stringify({ query, team_id: teamId ?? null }),
+    });
+    return {
+      question: row.question,
+      answer: row.answer ?? null,
+      answerSource: row.answer_source ?? 'none',
+      retrieval: row.retrieval === 'embeddings' ? 'embeddings' : 'keyword',
+      sources: (row.sources ?? []).map((s: any) => ({
+        meetingId: s.meeting_id,
+        meetingTitle: s.meeting_title,
+        speaker: s.speaker,
+        startTime: s.start_time ?? 0,
+        text: s.text,
+        relevanceScore: s.relevance_score ?? 0,
+      })),
+    };
   },
 
   async getSummary(meetingId: string): Promise<MeetingSummary> {

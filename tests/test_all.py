@@ -19,6 +19,63 @@ from ai.whisper.transcriber import FasterWhisperTranscriber
 from ai.whisper.hinglish import to_hinglish, is_valid_transcript
 
 
+class TestSemanticRetrieval(unittest.TestCase):
+    """Ask AI must only ever return lines that are actually in the transcripts."""
+
+    SEGMENTS = [
+        {"meeting_id": "m1", "meeting_title": "Sprint Planning", "speaker_name": "Aditya",
+         "start_time": 12.0, "text": "Hum kal tak API ka response time fix karenge"},
+        {"meeting_id": "m1", "meeting_title": "Sprint Planning", "speaker_name": "Priya",
+         "start_time": 40.0, "text": "Humne decide kiya ki Postgres pe migrate karenge"},
+        {"meeting_id": "m2", "meeting_title": "Ops Sync", "speaker_name": "Rahul",
+         "start_time": 55.0, "text": "I will send the deployment report by Friday"},
+        {"meeting_id": "m2", "meeting_title": "Ops Sync", "speaker_name": "Aditya",
+         "start_time": 70.0, "text": "Mausam accha hai chai peene chalte hain"},
+    ]
+
+    def setUp(self):
+        self.engine = VectorSemanticSearch()
+
+    def test_finds_the_relevant_segment(self):
+        found = self.engine.search("what did we decide about Postgres?", self.SEGMENTS)
+        self.assertGreaterEqual(len(found["results"]), 1)
+        self.assertIn("Postgres", found["results"][0]["text"])
+
+    def test_unrelated_question_returns_nothing_rather_than_a_guess(self):
+        result = self.engine.ask_ai_about_meetings("pizza toppings", self.SEGMENTS)
+        self.assertEqual(result["sources"], [])
+        self.assertIsNone(result["answer"])
+        self.assertEqual(result["answer_source"], "none")
+
+    def test_sources_are_real_segments_only(self):
+        result = self.engine.ask_ai_about_meetings("deployment report", self.SEGMENTS)
+        stored = {s["text"] for s in self.SEGMENTS}
+        for source in result["sources"]:
+            self.assertIn(source["text"], stored)
+
+    def test_scores_reflect_relevance(self):
+        # The old implementation hardcoded relevance_score 0.92 on every hit, so
+        # ranking was meaningless. A fuller match must now outrank a weaker one.
+        found = self.engine.search("Postgres migrate karenge", self.SEGMENTS)
+        results = found["results"]
+        self.assertGreaterEqual(len(results), 2)
+
+        # "Postgres migrate karenge" matches all three terms; the API line shares
+        # only "karenge".
+        best, weaker = results[0], results[1]
+        self.assertIn("Postgres", best["text"])
+        self.assertGreater(best["relevance_score"], weaker["relevance_score"])
+
+    def test_reports_which_ranking_ran(self):
+        found = self.engine.search("Postgres", self.SEGMENTS)
+        self.assertIn(found["retrieval"], ("embeddings", "keyword"))
+
+    def test_empty_question_is_handled(self):
+        result = self.engine.ask_ai_about_meetings("   ", self.SEGMENTS)
+        self.assertEqual(result["sources"], [])
+        self.assertEqual(result["answer_source"], "none")
+
+
 class TestTaskExtraction(unittest.TestCase):
     """Transcripts are Hinglish, so extraction must work on romanized Hindi too."""
 
