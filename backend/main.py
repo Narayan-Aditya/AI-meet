@@ -35,13 +35,24 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# CORS middleware
+# This backend runs on the user's own machine and serves the desktop app only.
+# "*" with allow_credentials meant any page the user visited could call these
+# endpoints and read their meeting transcripts off localhost.
+ALLOWED_ORIGINS = [
+    "http://localhost:3000",      # vite dev server
+    "http://127.0.0.1:3000",
+    "tauri://localhost",          # packaged Tauri app
+    "https://tauri.localhost",    # packaged Tauri app on Windows
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=os.environ.get("SABHAI_ALLOWED_ORIGINS", "").split(",")
+    if os.environ.get("SABHAI_ALLOWED_ORIGINS")
+    else ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 @app.get("/")

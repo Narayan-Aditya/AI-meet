@@ -1,10 +1,21 @@
 import { createClient, User as SupabaseUser } from '@supabase/supabase-js';
 import { useAppStore } from '../store/useAppStore';
 
-const SUPABASE_URL = 'https://wsgzrgktzqovxuofvnaq.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndzZ3pyZ2t0enFvdnh1b2Z2bmFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUwNDAwNDQsImV4cCI6MjEwMDYxNjA0NH0.rqxgl3_4eLkoJaAcpv5pUznlvbYZlrM8YQ5HVVCZdR4';
+// Configured per environment rather than baked into the source. The anon key is
+// publishable by design, but hardcoding it means every fork and every build
+// points at one person's project and it cannot be rotated without a code change.
+// See desktop/.env.example.
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  console.error(
+    'Supabase is not configured. Copy desktop/.env.example to desktop/.env and fill it in. ' +
+      'Sign-in and cloud sync will be unavailable until then.'
+  );
+}
+
+export const supabase = createClient(SUPABASE_URL ?? '', SUPABASE_ANON_KEY ?? '');
 
 export async function signInWithGoogle() {
   const { data, error } = await supabase.auth.signInWithOAuth({

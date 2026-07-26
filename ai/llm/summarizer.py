@@ -1,10 +1,15 @@
 import json
+import os
 import urllib.request
 import urllib.error
 from typing import Dict, Any, List
 
+# docker-compose reaches Ollama at http://ollama:11434, not localhost, so the
+# host has to come from the environment or the container can never reach it.
+DEFAULT_OLLAMA_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+
 class LocalLLMSummarizer:
-    def __init__(self, ollama_url: str = "http://localhost:11434", model: str = "qwen2.5:3b"):
+    def __init__(self, ollama_url: str = DEFAULT_OLLAMA_URL, model: str = "qwen2.5:3b"):
         self.ollama_url = ollama_url
         self.model = model
         # Which engine produced the last summary: "llm" when Ollama answered,

@@ -13,11 +13,15 @@ about what a meeting "confirmed" is worse than no answer at all.
 """
 
 import json
+import os
 import re
 import urllib.request
 from typing import Any, Dict, List, Optional
 
 import numpy as np
+
+# Matches ai/llm/summarizer.py: in docker-compose Ollama is at http://ollama:11434.
+DEFAULT_OLLAMA_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 
 # Words too common to signal relevance, in both English and romanized Hindi.
 STOPWORDS = {
@@ -40,7 +44,7 @@ def _tokenize(text: str) -> set:
 
 
 class VectorSemanticSearch:
-    def __init__(self, ollama_url: str = "http://localhost:11434", model: str = "qwen2.5:3b"):
+    def __init__(self, ollama_url: str = DEFAULT_OLLAMA_URL, model: str = "qwen2.5:3b"):
         self.model = None
         self.ollama_url = ollama_url
         self.llm_model = model
