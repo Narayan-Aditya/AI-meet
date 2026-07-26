@@ -16,8 +16,8 @@ interface AppState {
   addTeam: (team: Team) => void;
 
   // Active View navigation
-  activeTab: 'meetings' | 'live' | 'search' | 'settings';
-  setActiveTab: (tab: 'meetings' | 'live' | 'search' | 'settings') => void;
+  activeTab: 'meetings' | 'live' | 'chat' | 'ask_ai' | 'search' | 'settings';
+  setActiveTab: (tab: 'meetings' | 'live' | 'chat' | 'ask_ai' | 'search' | 'settings') => void;
 
   // Audio & Live state
   audioDevices: AudioDevice[];

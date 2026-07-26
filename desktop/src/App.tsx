@@ -8,6 +8,8 @@ import { AudioDeviceSelector } from './components/AudioDeviceSelector';
 import { LiveRecorder } from './components/LiveRecorder';
 import { MeetingDetailView } from './components/MeetingDetailView';
 import { MeetingsListView } from './components/MeetingsListView';
+import { TeamWorkspaceView } from './components/TeamWorkspaceView';
+import { SemanticAskAIView } from './components/SemanticAskAIView';
 
 export function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -26,6 +28,8 @@ export function App() {
         <main className="flex-1 overflow-y-auto p-6 bg-slate-950/40">
           {activeTab === 'meetings' && <MeetingsListView />}
           {activeTab === 'live' && <LiveRecorder />}
+          {activeTab === 'chat' && <TeamWorkspaceView />}
+          {activeTab === 'ask_ai' && <SemanticAskAIView />}
           {activeTab === 'search' && <MeetingsListView searchMode />}
           {activeTab === 'settings' && <AudioDeviceSelector />}
         </main>

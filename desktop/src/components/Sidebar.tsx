@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAppStore } from '../store/useAppStore';
-import { Video, Mic, Search, Settings, Plus, Sparkles, ChevronDown } from 'lucide-react';
+import { Video, Mic, Search, Settings, Plus, Sparkles, ChevronDown, MessageSquare, Bot } from 'lucide-react';
 
 interface SidebarProps {
   onOpenTeamModal: () => void;
@@ -12,6 +12,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTeamModal }) => {
   const navItems = [
     { id: 'meetings', label: 'All Meetings', icon: Video },
     { id: 'live', label: 'Live Recorder', icon: Mic },
+    { id: 'chat', label: 'Team Chat & Files', icon: MessageSquare },
+    { id: 'ask_ai', label: 'Ask AI (FAISS Q&A)', icon: Bot },
     { id: 'search', label: 'Search & Archive', icon: Search },
     { id: 'settings', label: 'Audio & Settings', icon: Settings },
   ] as const;
@@ -72,11 +74,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTeamModal }) => {
           </div>
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === item.id;
+            const isActive = activeTab === (item.id as any);
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => setActiveTab(item.id as any)}
                 className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   isActive
                     ? 'bg-indigo-600/15 text-indigo-300 border border-indigo-500/30 shadow-sm'
@@ -97,11 +99,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTeamModal }) => {
           <span className="text-[11px] font-semibold text-slate-300">Local AI Core</span>
           <span className="flex items-center space-x-1.5 text-[10px] text-emerald-400 font-medium bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Ready</span>
+            <span>Phases 1-12 Complete</span>
           </span>
         </div>
         <p className="text-[10px] text-slate-400">
-          Silero VAD + DeepFilterNet + faster-whisper + pyannote.audio
+          Silero VAD • DeepFilterNet • faster-whisper • pyannote • Qwen 2.5 • FAISS
         </p>
       </div>
     </aside>
