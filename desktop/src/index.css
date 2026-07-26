@@ -4,27 +4,33 @@
 
 @layer base {
   :root {
-    --bg-main: #f0fdf4; /* Crisp emerald tint white */
-    --bg-card: rgba(255, 255, 255, 0.95);
-    --bg-panel: rgba(255, 255, 255, 0.88);
-    --text-primary: #0f172a; /* Navy dark text */
-    --text-secondary: #334155;
-    --border-color: rgba(16, 185, 129, 0.2);
-    --accent-emerald: #10b981;
-    --accent-navy: #0f2752;
-    --accent-glow: rgba(16, 185, 129, 0.15);
+    /* LIGHT MODE: Ultra-Clean Monochromatic White Shades */
+    --bg-main: #f8fafc;
+    --bg-card: #ffffff;
+    --bg-panel: #f1f5f9;
+    --bg-hover: #e2e8f0;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --border-color: #e2e8f0;
+    --accent-color: #0f172a;
+    --badge-bg: #e2e8f0;
+    --badge-text: #0f172a;
+    --shadow-color: rgba(15, 23, 42, 0.04);
   }
 
   .dark {
-    --bg-main: #061814; /* Deep emerald dark base */
-    --bg-card: rgba(15, 28, 25, 0.85);
-    --bg-panel: rgba(10, 22, 19, 0.92);
+    /* DARK MODE: Midnight Obsidian with Vibrant Indigo & Emerald Accents */
+    --bg-main: #070a12;
+    --bg-card: rgba(15, 23, 42, 0.75);
+    --bg-panel: rgba(15, 23, 42, 0.9);
+    --bg-hover: rgba(30, 41, 59, 0.8);
     --text-primary: #f8fafc;
     --text-secondary: #94a3b8;
-    --border-color: rgba(16, 185, 129, 0.25);
-    --accent-emerald: #34d399;
-    --accent-navy: #1e3a8a;
-    --accent-glow: rgba(52, 211, 153, 0.2);
+    --border-color: rgba(99, 102, 241, 0.22);
+    --accent-color: #6366f1;
+    --badge-bg: rgba(99, 102, 241, 0.15);
+    --badge-text: #a5b4fc;
+    --shadow-color: rgba(0, 0, 0, 0.5);
   }
 
   body {
@@ -46,21 +52,21 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(16, 185, 129, 0.3);
+  background: rgba(148, 163, 184, 0.3);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(16, 185, 129, 0.6);
+  background: rgba(99, 102, 241, 0.6);
 }
 
-/* Premium Emerald + White + Navy Design Tokens */
+/* Light / Dark Adaptive Panel & Card Utilities */
 .stitch-panel {
   background: var(--bg-panel);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-color);
-  box-shadow: 0 4px 20px -2px rgba(16, 185, 129, 0.08);
+  box-shadow: 0 4px 20px -2px var(--shadow-color);
 }
 
 .stitch-card {
@@ -69,18 +75,10 @@
   border: 1px solid var(--border-color);
   border-radius: 1rem;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 10px -2px var(--shadow-color);
 }
 
 .stitch-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(16, 185, 129, 0.5);
-  box-shadow: 0 12px 30px -8px var(--accent-glow);
-}
-
-.stitch-icon-navy {
-  color: #0f2752;
-}
-
-.dark .stitch-icon-navy {
-  color: #60a5fa;
+  border-color: var(--accent-color);
 }

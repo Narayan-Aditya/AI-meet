@@ -74,8 +74,8 @@ export const LiveRecorder: React.FC = () => {
 
   const simulateLiveTranscripts = () => {
     const samplePhrases = [
-      { speaker: 'Aditya Narayan', text: 'Good morning team. Today we are reviewing our Stitch Emerald Green UI theme integration.' },
-      { speaker: 'Priya Sharma', text: 'Thanks Aditya. The crisp white cards and navy blue icon contrast looks extremely clean.' },
+      { speaker: 'Aditya Narayan', text: 'Good morning team. Today we are validating our updated white mode theme and dark obsidian core.' },
+      { speaker: 'Priya Sharma', text: 'Thanks Aditya. The pure white card shades and subtle borders look very modern.' },
       { speaker: 'Rahul Verma', text: 'We also tested the Silero VAD and faster-whisper INT8 quantization engine performance.' },
       { speaker: 'Aditya Narayan', text: 'Excellent. All transcript records remain encrypted locally inside SQLite.' },
     ];
@@ -132,13 +132,13 @@ export const LiveRecorder: React.FC = () => {
             value={meetingTitle}
             onChange={(e) => setMeetingTitle(e.target.value)}
             disabled={isRecording}
-            className="text-xl font-extrabold bg-transparent text-slate-900 dark:text-white border-b border-transparent focus:border-emerald-500 focus:outline-none w-full"
+            className="text-xl font-extrabold bg-transparent text-slate-900 dark:text-white border-b border-transparent focus:border-slate-800 dark:focus:border-indigo-500 focus:outline-none w-full"
           />
           <div className="flex items-center space-x-3 text-xs text-slate-500 dark:text-slate-400 font-medium">
             <span>Workspace: {selectedTeam?.name}</span>
             <span>•</span>
             <span className="flex items-center gap-1.5 font-semibold">
-              <span className={`w-2 h-2 rounded-full ${wsConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+              <span className={`w-2 h-2 rounded-full ${wsConnected ? 'bg-slate-900 dark:bg-emerald-400' : 'bg-amber-500'}`} />
               {wsConnected ? 'WebSocket Live Engine Connected' : 'Local Fallback Engine Active'}
             </span>
           </div>
@@ -146,16 +146,16 @@ export const LiveRecorder: React.FC = () => {
 
         {/* Controls */}
         <div className="flex items-center space-x-3">
-          <div className="px-4 py-2 bg-white dark:bg-slate-900 border border-emerald-500/20 rounded-xl font-mono text-lg font-bold text-slate-800 dark:text-slate-200 shadow-sm">
+          <div className="px-4 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl font-mono text-lg font-bold text-slate-800 dark:text-slate-200 shadow-sm">
             {formatTime(seconds)}
           </div>
 
           {!isRecording ? (
             <button
               onClick={handleStartRecording}
-              className="flex items-center space-x-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-xl transition-all shadow-lg shadow-emerald-600/30"
+              className="flex items-center space-x-2 px-6 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-bold text-sm rounded-xl transition-all shadow-lg shadow-slate-900/20"
             >
-              <Mic className="w-4 h-4 text-[#0f2752]" />
+              <Mic className="w-4 h-4 text-white" />
               <span>Start Meeting</span>
             </button>
           ) : (
@@ -175,23 +175,23 @@ export const LiveRecorder: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="stitch-card rounded-xl p-4 flex items-center justify-between shadow-sm">
             <div className="flex items-center space-x-3">
-              <Volume2 className="w-5 h-5 text-[#0f2752] dark:text-emerald-400" />
+              <Volume2 className="w-5 h-5 text-slate-800 dark:text-indigo-400" />
               <div>
                 <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">Input Audio Level</div>
                 <div className="text-sm font-extrabold text-slate-900 dark:text-white">{audioLevel}%</div>
               </div>
             </div>
             <div className="w-24 h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div className="h-full bg-emerald-500 rounded-full transition-all duration-75" style={{ width: `${audioLevel}%` }} />
+              <div className="h-full bg-slate-900 dark:bg-indigo-500 rounded-full transition-all duration-75" style={{ width: `${audioLevel}%` }} />
             </div>
           </div>
 
           <div className="stitch-card rounded-xl p-4 flex items-center justify-between shadow-sm">
             <div className="flex items-center space-x-3">
-              <Activity className={`w-5 h-5 ${vadActive ? 'text-emerald-600 dark:text-emerald-400 animate-pulse' : 'text-[#0f2752]'}`} />
+              <Activity className={`w-5 h-5 ${vadActive ? 'text-slate-900 dark:text-emerald-400 animate-pulse' : 'text-slate-400'}`} />
               <div>
                 <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">Silero VAD Voice State</div>
-                <div className={`text-sm font-extrabold ${vadActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}`}>
+                <div className={`text-sm font-extrabold ${vadActive ? 'text-slate-900 dark:text-emerald-400' : 'text-slate-500'}`}>
                   {vadActive ? 'Speech Detected' : 'Silence'}
                 </div>
               </div>
@@ -200,7 +200,7 @@ export const LiveRecorder: React.FC = () => {
 
           <div className="stitch-card rounded-xl p-4 flex items-center justify-between shadow-sm">
             <div className="flex items-center space-x-3">
-              <Sparkles className="w-5 h-5 text-[#0f2752] dark:text-amber-400" />
+              <Sparkles className="w-5 h-5 text-slate-800 dark:text-amber-400" />
               <div>
                 <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">STT Model Engine</div>
                 <div className="text-sm font-extrabold text-slate-900 dark:text-white">faster-whisper</div>
@@ -212,9 +212,9 @@ export const LiveRecorder: React.FC = () => {
 
       {/* Real-time Streaming Transcript Feed */}
       <div className="stitch-panel rounded-2xl p-6 space-y-4 min-h-[420px] flex flex-col justify-between shadow-sm">
-        <div className="flex items-center justify-between pb-3 border-b border-emerald-500/20">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
           <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#0f2752] dark:text-emerald-400" />
+            <Sparkles className="w-4 h-4 text-slate-900 dark:text-indigo-400" />
             Live Transcript Timeline
           </h3>
           <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">{liveTranscripts.length} segments recorded</span>
@@ -222,8 +222,8 @@ export const LiveRecorder: React.FC = () => {
 
         {liveTranscripts.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center py-16 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-[#0f2752] dark:text-emerald-400 shadow-sm">
-              <Mic className="w-6 h-6 text-[#0f2752]" />
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 flex items-center justify-center text-slate-800 dark:text-indigo-400 shadow-sm">
+              <Mic className="w-6 h-6 text-slate-800 dark:text-indigo-400" />
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">Click "Start Meeting" to record and generate live speech transcription</p>
           </div>
@@ -233,7 +233,7 @@ export const LiveRecorder: React.FC = () => {
               <div key={seg.id} className="stitch-card rounded-xl p-4 space-y-1.5 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 flex items-center justify-center text-xs font-extrabold border border-emerald-500/30">
+                    <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-900 dark:bg-indigo-500/20 dark:text-indigo-300 flex items-center justify-center text-xs font-extrabold border border-slate-300 dark:border-indigo-500/30">
                       {seg.speakerName.charAt(0)}
                     </div>
                     <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{seg.speakerName}</span>
